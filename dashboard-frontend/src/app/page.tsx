@@ -58,10 +58,10 @@ function JobsList({ jobs }: { jobs: Awaited<ReturnType<typeof getRecentJobs>> })
           </tr>
         </thead>
         <tbody>
-          {jobs.map((job) => {
-            const critical = job.findings.filter((f) => f.severity === "CRITICAL").length;
-            const high     = job.findings.filter((f) => f.severity === "HIGH").length;
-            const total    = job.findings.length;
+          {jobs.map((job: any) => {
+            const critical = (job.findings as any[]).filter((f: any) => f.severity === "CRITICAL").length;
+            const high     = (job.findings as any[]).filter((f: any) => f.severity === "HIGH").length;
+            const total    = (job.findings as any[]).length;
 
             return (
               <tr key={job.id} className="animate-fade-in">
@@ -145,7 +145,7 @@ export default async function DashboardPage() {
     getRecentFindings(20),
   ]);
 
-  const lastCompletedJob = recentJobs.find((j) => j.status === "completed");
+  const lastCompletedJob = (recentJobs as any[]).find((j: any) => j.status === "completed");
   const isEmpty = stats.totalJobs === 0;
 
   return (

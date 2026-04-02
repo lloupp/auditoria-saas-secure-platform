@@ -1,27 +1,30 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-// Define public routes (no auth required)
+// 1. Define public routes
 const isPublicRoute = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)']);
+const isOnboardingRoute = createRouteMatcher(['/onboarding(.*)']);
 
 export default clerkMiddleware(async (auth, request) => {
-  // 1. Protect all routes except sign-in/sign-up
+  const session = await auth();
+
+  // 2. If not a public route, protect it
   if (!isPublicRoute(request)) {
-    const session = await auth();
-    
-    // Redirect unauthenticated users
+    // Redirect unauthenticated users to sign-in
     if (!session.userId) {
       return session.redirectToSignIn();
     }
 
-    // 2. Organization Enforcement Strategy
-    // Since this is a Multi-Tenant SaaS, we MUST have an org context for audits.
-    const isAuditPath = request.nextUrl.pathname.startsWith('/audits');
-    const isHomePath = request.nextUrl.pathname === '/';
-
-    if ((isAuditPath || isHomePath) && !session.orgId) {
-      // Redirect to onboarding/selection if user belongs to no organization yet
+    // 3. Multi-Tenant Enforcement:
+    // If authenticated but no Organization is selected, 
+    // force redirect to /onboarding for all private pages
+    if (!session.orgId && !isOnboardingRoute(request)) {
       return NextResponse.redirect(new URL('/onboarding', request.url));
+    }
+
+    // 4. Prevent accessing /onboarding if already in an Organization
+    if (session.orgId && isOnboardingRoute(request)) {
+      return NextResponse.redirect(new URL('/', request.url));
     }
   }
 });

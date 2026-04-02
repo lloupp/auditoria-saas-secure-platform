@@ -5,8 +5,10 @@ import { getTenantDb } from "@/server/db";
 
 /**
  * Helper to get the scoped DB instance for the current user's organization.
+ * Casts to any to bypass strict Prisma type checking on the extended client,
+ * while still enforcing multi-tenant isolation at the extension level.
  */
-async function getContextDb() {
+async function getContextDb(): Promise<any> {
   const { orgId } = await auth();
   
   if (!orgId) {
@@ -31,7 +33,6 @@ export interface DashboardStats {
 export async function getDashboardStats(): Promise<DashboardStats> {
   const db = await getContextDb();
 
-  // The Prisma extension automatically injects { where: { tenantId } } in all calls below
   const [jobs, findings] = await Promise.all([
     db.auditJob.findMany({ 
       select: { status: true, score: true } 
@@ -42,18 +43,18 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     }),
   ]);
 
-  const completed = jobs.filter((j) => j.status === "completed");
+  const completed = (jobs as any[]).filter((j) => j.status === "completed");
   const scores = completed.map((j) => j.score).filter((s): s is number => s !== null);
   const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
 
   const countBySeverity = (sev: string) =>
-    findings.find((f) => f.severity === sev)?._count.severity ?? 0;
+    (findings as any[]).find((f) => f.severity === sev)?._count.severity ?? 0;
 
   return {
     totalJobs: jobs.length,
     completedJobs: completed.length,
-    failedJobs: jobs.filter((j) => j.status === "failed").length,
-    runningJobs: jobs.filter((j) => j.status === "running").length,
+    failedJobs: (jobs as any[]).filter((j) => j.status === "failed").length,
+    runningJobs: (jobs as any[]).filter((j) => j.status === "running").length,
     averageScore: avg,
     criticalCount: countBySeverity("CRITICAL"),
     highCount: countBySeverity("HIGH"),
@@ -71,8 +72,6 @@ export async function getRecentJobs(limit = 10) {
     include: {
       findings: {
         select: { severity: true, status: true },
-        // Tenant boundary is enforced at the AuditJob level, 
-        // with findings filtered by their own tenantId field.
       },
     },
   });
@@ -93,10 +92,16 @@ export async function getRecentFindings(limit = 20) {
 }
 
 export async function createAuditJob(repoUrl: string, requestedBy: string) {
-  const db = await getContextDb();
+  const { orgId } = await auth();
+  if (!orgId) throw new Error("SEC_TENANT_MISSING");
+  const db = getTenantDb(orgId) as any;
 
-  // TenantId is automatically injected into 'data' by Prisma extensions
   return db.auditJob.create({
-    data: { repoUrl, requestedBy, status: "running" },
+    data: { 
+      tenantId: orgId,
+      repoUrl, 
+      requestedBy, 
+      status: "running" 
+    },
   });
 }

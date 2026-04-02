@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/server/db";
+import { getTenantDb } from "@/server/db";
+import { auth } from "@clerk/nextjs/server";
+
+async function getContextDb() {
+  const { orgId } = await auth();
+  if (!orgId) return null;
+  return getTenantDb(orgId);
+}
 
 export async function GET(req: NextRequest) {
+  const db = await getContextDb() as any;
+  if (!db) {
+    return NextResponse.json({ error: "Contexto de Organização é obrigatório" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(req.url);
   const limit = Number(searchParams.get("limit") ?? 50);
   const status = searchParams.get("status");
@@ -21,6 +33,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const { orgId } = await auth();
+  if (!orgId) {
+    return NextResponse.json({ error: "Contexto de Organização é obrigatório" }, { status: 401 });
+  }
+  const db = getTenantDb(orgId) as any;
+
   try {
     const body = await req.json();
     const { repoUrl, requestedBy } = body as { repoUrl?: string; requestedBy?: string };
@@ -37,6 +55,7 @@ export async function POST(req: NextRequest) {
 
     const job = await db.auditJob.create({
       data: {
+        tenantId: orgId,
         repoUrl: repoUrl.trim(),
         requestedBy: requestedBy?.trim() ?? "api",
         status: "running",

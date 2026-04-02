@@ -1,10 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/server/db";
+import { getTenantDb } from "@/server/db";
+import { auth } from "@clerk/nextjs/server";
+
+async function getContextDb() {
+  const { orgId } = await auth();
+  if (!orgId) return null;
+  return getTenantDb(orgId);
+}
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const db = (await getContextDb()) as any;
+  if (!db) {
+    return NextResponse.json({ error: "Contexto de Organização é obrigatório" }, { status: 401 });
+  }
+
   const { id } = await params;
   const jobId = Number(id);
 
@@ -28,6 +40,11 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const db = (await getContextDb()) as any;
+  if (!db) {
+    return NextResponse.json({ error: "Contexto de Organização é obrigatório" }, { status: 401 });
+  }
+
   const { id } = await params;
   const jobId = Number(id);
 

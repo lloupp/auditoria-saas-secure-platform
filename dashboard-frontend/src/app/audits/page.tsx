@@ -64,12 +64,12 @@ export default async function AuditsPage() {
                 </tr>
               </thead>
               <tbody>
-                {jobs.map((job) => {
-                  const critical = job.findings.filter((f) => f.severity === "CRITICAL").length;
-                  const high     = job.findings.filter((f) => f.severity === "HIGH").length;
-                  const medium   = job.findings.filter((f) => f.severity === "MEDIUM").length;
-                  const low      = job.findings.filter((f) => f.severity === "LOW").length;
-                  const total    = job.findings.length;
+                {jobs.map((job: any) => {
+                  const critical = (job.findings as any[]).filter((f: any) => f.severity === "CRITICAL").length;
+                  const high     = (job.findings as any[]).filter((f: any) => f.severity === "HIGH").length;
+                  const medium   = (job.findings as any[]).filter((f: any) => f.severity === "MEDIUM").length;
+                  const low      = (job.findings as any[]).filter((f: any) => f.severity === "LOW").length;
+                  const total    = (job.findings as any[]).length;
 
                   return (
                     <tr key={job.id} className="animate-fade-in">
