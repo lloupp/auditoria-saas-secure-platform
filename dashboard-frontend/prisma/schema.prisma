@@ -1,13 +1,38 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
-datasource db {
-  provider = "postgresql"
+generator client {
+  provider = "prisma-client-js"
+}
+
+model AuditJob {
+  id           Int           @id @default(autoincrement())
+  repoUrl      String
+  requestedBy  String
+  startedAt    DateTime      @default(now())
+  finishedAt   DateTime?
+  status       String        // running | completed | failed
+  score        Int?
+  bluebookPath String?
+  findings     Finding[]
+}
+
+model Finding {
+  id          Int       @id @default(autoincrement())
+  auditJobId  Int
+  severity    String    // CRITICAL | HIGH | MEDIUM | LOW | INFO
+  title       String
+  description String
+  status      String    // open | resolved | false_positive
+  createdAt   DateTime  @default(now())
+  auditJob    AuditJob  @relation(fields: [auditJobId], references: [id])
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  name     String
+  tenant   String
 }
