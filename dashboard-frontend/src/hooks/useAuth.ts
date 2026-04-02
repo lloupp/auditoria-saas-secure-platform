@@ -1,28 +1,33 @@
-"use client";
+'use client';
 
-// Stub hook – conecte ao Clerk quando tiver CLERK_PUBLISHABLE_KEY configurado
-// import { useUser } from "@clerk/clerk-react";
+import { useUser, useOrganization } from "@clerk/nextjs";
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  tenant: string;
-  avatarUrl?: string;
-}
+export function useAuth() {
+  const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
+  const { organization, isLoaded: isOrgLoaded } = useOrganization();
 
-export function useAuth(): { user: AuthUser | null; isLoaded: boolean } {
-  // Quando integrar Clerk, substituir por:
-  // const { user, isLoaded } = useUser();
-  // return { user: user ? { id: user.id, email: user.primaryEmailAddress?.emailAddress ?? "", name: user.fullName ?? "", tenant: "default" } : null, isLoaded };
+  return {
+    // Auth status
+    isAuthenticated: !!isSignedIn,
+    isLoading: !isUserLoaded || !isOrgLoaded,
+    
+    // User data
+    user: user ? {
+      id: user.id,
+      name: user.fullName || user.username || "Usuário",
+      email: user.primaryEmailAddress?.emailAddress || "",
+      avatar: user.imageUrl,
+    } : null,
 
-  const mockUser: AuthUser = {
-    id: "usr_demo",
-    email: "admin@auditoria.saas",
-    name: "Admin",
-    tenant: "acme-corp",
-    avatarUrl: undefined,
+    // Organization data (Tenant)
+    organization: organization ? {
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+      role: "admin", // Na versão básica, assumimos admin se está na Org
+    } : null,
+
+    // Helper for multi-tenant queries
+    tenantId: organization?.id || null,
   };
-
-  return { user: mockUser, isLoaded: true };
 }

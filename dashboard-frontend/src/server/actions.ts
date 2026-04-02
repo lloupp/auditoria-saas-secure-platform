@@ -1,6 +1,20 @@
 "use server";
 
-import { db } from "@/server/db";
+import { auth } from "@clerk/nextjs/server";
+import { getTenantDb } from "@/server/db";
+
+/**
+ * Helper to get the scoped DB instance for the current user's organization.
+ */
+async function getContextDb() {
+  const { orgId } = await auth();
+  
+  if (!orgId) {
+    throw new Error("SEC_TENANT_MISSING: Para acessar estatísticas de auditoria, você deve estar em uma Organização ativa.");
+  }
+  
+  return getTenantDb(orgId);
+}
 
 export interface DashboardStats {
   totalJobs: number;
@@ -15,8 +29,13 @@ export interface DashboardStats {
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  const db = await getContextDb();
+
+  // The Prisma extension automatically injects { where: { tenantId } } in all calls below
   const [jobs, findings] = await Promise.all([
-    db.auditJob.findMany({ select: { status: true, score: true } }),
+    db.auditJob.findMany({ 
+      select: { status: true, score: true } 
+    }),
     db.finding.groupBy({
       by: ["severity"],
       _count: { severity: true },
@@ -44,18 +63,24 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 }
 
 export async function getRecentJobs(limit = 10) {
+  const db = await getContextDb();
+
   return db.auditJob.findMany({
     orderBy: { startedAt: "desc" },
     take: limit,
     include: {
       findings: {
         select: { severity: true, status: true },
+        // Tenant boundary is enforced at the AuditJob level, 
+        // with findings filtered by their own tenantId field.
       },
     },
   });
 }
 
 export async function getRecentFindings(limit = 20) {
+  const db = await getContextDb();
+
   return db.finding.findMany({
     orderBy: { createdAt: "desc" },
     take: limit,
@@ -68,6 +93,9 @@ export async function getRecentFindings(limit = 20) {
 }
 
 export async function createAuditJob(repoUrl: string, requestedBy: string) {
+  const db = await getContextDb();
+
+  // TenantId is automatically injected into 'data' by Prisma extensions
   return db.auditJob.create({
     data: { repoUrl, requestedBy, status: "running" },
   });

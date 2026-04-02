@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getRecentJobs } from "@/server/actions";
 import { NewAuditDrawer } from "@/features/dashboard/NewAuditDrawer";
+import { Header } from "@/shared/components/Header";
 
 export const metadata = {
   title: "Auditorias | AuditoriaSaaS",
@@ -26,33 +27,7 @@ export default async function AuditsPage() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--background)" }}>
-      {/* Header */}
-      <header style={{ background: "#0d1424", borderBottom: "1px solid #1e2d3d", padding: "0 2rem", height: 60, display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 50 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #00d4aa, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1rem", boxShadow: "0 0 12px #00d4aa40" }}>🛡️</div>
-          <span style={{ fontWeight: 800, fontSize: "1rem", letterSpacing: "-0.02em" }}>AuditoriaSaaS</span>
-          <span style={{ fontSize: "0.65rem", fontWeight: 600, background: "#00d4aa20", color: "#00d4aa", border: "1px solid #00d4aa40", borderRadius: 999, padding: "1px 8px" }}>BETA</span>
-        </div>
-        <nav style={{ display: "flex", gap: "0.25rem" }}>
-          {[
-            { label: "Dashboard", href: "/", active: false },
-            { label: "Auditorias", href: "/audits", active: true },
-            { label: "Relatórios", href: "#", active: false },
-            { label: "Configurações", href: "#", active: false },
-          ].map(({ label, href, active }) => (
-            <a key={label} href={href} style={{ padding: "6px 14px", borderRadius: 8, fontSize: "0.85rem", fontWeight: 500, color: active ? "#00d4aa" : "#64748b", background: active ? "#00d4aa15" : "transparent", textDecoration: "none" }}>
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <div style={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg, #00d4aa, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.85rem", fontWeight: 700, color: "#0a0e1a" }}>A</div>
-          <div>
-            <div style={{ fontSize: "0.8rem", fontWeight: 600, lineHeight: 1.2 }}>Admin</div>
-            <div style={{ fontSize: "0.7rem", color: "var(--muted)" }}>acme-corp</div>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       <main style={{ flex: 1, maxWidth: 1280, width: "100%", margin: "0 auto", padding: "2rem 1.5rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
         {/* Page title */}

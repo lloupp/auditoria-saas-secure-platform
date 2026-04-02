@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/server/db";
 import { SecurityScoreCard } from "@/features/dashboard/SecurityScoreCard";
 import { FindingsTable } from "@/features/dashboard/FindingsTable";
+import { Header } from "@/shared/components/Header";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -39,29 +40,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
-      <header style={{ background: "#0d1424", borderBottom: "1px solid #1e2d3d", padding: "0 2rem", height: 60, display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 50 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #00d4aa, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1rem", boxShadow: "0 0 12px #00d4aa40" }}>🛡️</div>
-          <span style={{ fontWeight: 800, fontSize: "1rem" }}>AuditoriaSaaS</span>
-          <span style={{ fontSize: "0.65rem", fontWeight: 600, background: "#00d4aa20", color: "#00d4aa", border: "1px solid #00d4aa40", borderRadius: 999, padding: "1px 8px" }}>BETA</span>
-        </div>
-        <nav style={{ display: "flex", gap: "0.25rem" }}>
-          {[
-            { label: "Dashboard", href: "/" },
-            { label: "Auditorias", href: "/audits", active: true },
-            { label: "Relatórios", href: "#" },
-            { label: "Configurações", href: "#" },
-          ].map(({ label, href, active }) => (
-            <a key={label} href={href} style={{ padding: "6px 14px", borderRadius: 8, fontSize: "0.85rem", fontWeight: 500, color: active ? "#00d4aa" : "#64748b", background: active ? "#00d4aa15" : "transparent", textDecoration: "none" }}>
-              {label}
-            </a>
-          ))}
-        </nav>
-        <Link href="/audits" style={{ fontSize: "0.82rem", color: "var(--muted)", textDecoration: "none", display: "flex", alignItems: "center", gap: 4 }}>
-          ← Voltar
-        </Link>
-      </header>
+      <Header />
 
       <main style={{ flex: 1, maxWidth: 1280, width: "100%", margin: "0 auto", padding: "2rem 1.5rem", display: "flex", flexDirection: "column", gap: "2rem" }}>
 
