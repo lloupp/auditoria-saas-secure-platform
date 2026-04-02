@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantDb } from "@/server/db";
 import { auth } from "@clerk/nextjs/server";
+import { runScannerJob } from "@/server/scanner/service";
 
 async function getContextDb() {
   const { orgId } = await auth();
@@ -9,7 +10,7 @@ async function getContextDb() {
 }
 
 export async function GET(req: NextRequest) {
-  const db = await getContextDb() as any;
+  const db = (await getContextDb()) as any;
   if (!db) {
     return NextResponse.json({ error: "Contexto de Organização é obrigatório" }, { status: 401 });
   }
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "repoUrl deve ser uma URL válida" }, { status: 400 });
     }
 
+    // 1. Create the Audit Job record (Status: QUEUED/RUNNING)
     const job = await db.auditJob.create({
       data: {
         tenantId: orgId,
@@ -60,6 +62,14 @@ export async function POST(req: NextRequest) {
         requestedBy: requestedBy?.trim() ?? "api",
         status: "running",
       },
+    });
+
+    // 2. Trigger the Scanner Job in "Background"
+    // Since Next.js Edge/Serverless environments have limits, for this MVP
+    // we fire it off and don't await the long-running task.
+    // In production, we'd use BullMQ/Redis or a cloud dynamic worker.
+    runScannerJob(job.id, job.repoUrl, orgId).catch(err => {
+      console.error(`[API /audit] Background job failed for ${job.id}:`, err);
     });
 
     return NextResponse.json({ data: job }, { status: 201 });
